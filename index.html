@@ -1,0 +1,2392 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="manifest" href="./package-lock.json">
+    <link rel="manifest" href="./package.json">
+    <link rel="stylesheet" href="./apis.yaml" class="ya">
+     <link rel="shortcut icon" href="./Prism Social Media Logo.png" type="image/x-icon">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for crisp icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        },
+                        ig: {
+                            pink: '#E1306C',
+                            orange: '#F77737',
+                            purple: '#833AB4'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar & Animations */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.4); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(156, 163, 175, 0.7); }
+
+        .story-ring {
+            background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+            padding: 2.5px;
+        }
+        .story-ring-viewed {
+            background: #9ca3af;
+            padding: 2px;
+        }
+        
+        @keyframes heartBurst {
+            0% { transform: scale(0); opacity: 0; }
+            40% { transform: scale(1.3); opacity: 1; }
+            70% { transform: scale(0.95); opacity: 1; }
+            100% { transform: scale(1.1); opacity: 0; }
+        }
+        .animate-heart-burst {
+            animation: heartBurst 0.85s ease-out forwards;
+        }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            70% { transform: scale(1.35); opacity: 0; }
+            100% { transform: scale(1.35); opacity: 0; }
+        }
+        .animate-call-ring::before {
+            content: '';
+            position: absolute;
+            inset: -12px;
+            border-radius: 9999px;
+            border: 3px solid #22c55e;
+            animation: pulseRing 1.8s infinite;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 dark:bg-zinc-950 dark:text-zinc-100 font-sans antialiased transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+    <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== AUTHENTICATION SCREEN ==================== -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-50 via-white to-pink-50 dark:from-zinc-950 dark:via-zinc-900 dark:to-indigo-950/30">
+        <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 bg-white dark:bg-zinc-900 rounded-3xl shadow-2xl overflow-hidden border border-gray-100 dark:border-zinc-800">
+            
+            <!-- Left Branding & Quick Demo Switcher -->
+            <div class="p-8 md:p-10 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 text-white flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-2xl font-extrabold shadow-inner">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <span class="text-2xl font-extrabold tracking-tight">Nexus Social</span>
+                    </div>
+                    <h1 class="text-3xl font-bold leading-tight mb-3">Connect with everyone, everywhere.</h1>
+                    <p class="text-indigo-100 text-sm leading-relaxed mb-8">
+                        Share moments via Stories & Posts, follow creators, chat in real-time, and jump on crystal-clear Video & Audio calls. All accounts are shared globally in your browser's LocalStorage.
+                    </p>
+                </div>
+
+                <!-- Instant Demo Account Login -->
+                <div class="bg-black/20 backdrop-blur-md rounded-2xl p-4 border border-white/15">
+                    <p class="text-xs uppercase tracking-wider font-semibold text-indigo-100 mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Quick 1-Click Demo Login
+                    </p>
+                    <div id="demo-accounts-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Login / Sign Up Forms -->
+            <div class="p-8 md:p-10 flex flex-col justify-center">
+                <!-- Auth Mode Tabs -->
+                <div class="flex bg-gray-100 dark:bg-zinc-800 p-1 rounded-xl mb-6">
+                    <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white dark:bg-zinc-700 shadow-sm transition-all">Log In</button>
+                    <button id="tab-signup" onclick="switchAuthTab('signup')" class="flex-1 py-2 text-sm font-semibold rounded-lg text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white transition-all">Create Account</button>
+                </div>
+
+                <!-- Login Form -->
+                <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400 mb-1.5">Username or Email</label>
+                        <input type="text" id="login-identifier" required placeholder="e.g. alex_dev" class="w-full px-4 py-3 rounded-xl bg-gray-50 dark:bg-zinc-800/80 border border-gray-200 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400 mb-1.5">Password</label>
+                        <input type="password" id="login-password" required placeholder="••••••••" value="123456" class="w-full px-4 py-3 rounded-xl bg-gray-50 dark:bg-zinc-800/80 border border-gray-200 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <p id="login-error" class="text-xs text-rose-500 font-medium hidden"></p>
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition-all active:scale-[0.99]">
+                        Log In to Nexus
+                    </button>
+                    <p class="text-xs text-center text-gray-400 mt-2">Default password for demo accounts is <code class="text-indigo-500 font-mono">123456</code></p>
+                </form>
+
+                <!-- Sign Up Form -->
+                <form id="signup-form" onsubmit="handleSignup(event)" class="space-y-3.5 hidden">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400 mb-1">Full Name</label>
+                            <input type="text" id="signup-name" required placeholder="Jordan Taylor" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-800/80 border border-gray-200 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400 mb-1">Username</label>
+                            <input type="text" id="signup-username" required placeholder="jordan_t" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-800/80 border border-gray-200 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400 mb-1">Email Address</label>
+                        <input type="email" id="signup-email" required placeholder="jordan@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-800/80 border border-gray-200 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400 mb-1">Password</label>
+                        <input type="password" id="signup-password" required minlength="4" placeholder="Create password (min 4 chars)" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-800/80 border border-gray-200 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400 mb-1">Bio (Optional)</label>
+                        <input type="text" id="signup-bio" placeholder="Digital creator, coffee lover ☕" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-800/80 border border-gray-200 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm">
+                    </div>
+                    <p id="signup-error" class="text-xs text-rose-500 font-medium hidden"></p>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-pink-600 hover:opacity-95 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition-all active:scale-[0.99]">
+                        Create Public Account
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+    <div id="app-shell" class="hidden min-h-screen flex flex-col md:flex-row">
+        
+        <!-- DESKTOP LEFT SIDEBAR -->
+        <aside class="hidden md:flex flex-col w-64 lg:w-72 fixed inset-y-0 left-0 bg-white dark:bg-zinc-900 border-r border-gray-200 dark:border-zinc-800 p-5 z-30">
+            <!-- Brand Logo -->
+            <div onclick="navigateTo('feed')" class="flex items-center gap-3 px-2 mb-8 cursor-pointer">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 text-white flex items-center justify-center text-xl font-bold shadow-md">
+                    <i class="fa-solid fa-bolt"></i>
+                </div>
+                <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 to-pink-600 bg-clip-text text-transparent">Nexus</span>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 space-y-1.5">
+                <button onclick="navigateTo('feed')" data-nav="feed" class="nav-btn w-full flex items-center gap-4 px-4 py-3 rounded-2xl text-sm font-semibold transition-all hover:bg-gray-100 dark:hover:bg-zinc-800">
+                    <i class="fa-solid fa-house text-lg w-6 text-center"></i>
+                    <span>Home Feed</span>
+                </button>
+                <button onclick="navigateTo('explore')" data-nav="explore" class="nav-btn w-full flex items-center gap-4 px-4 py-3 rounded-2xl text-sm font-semibold transition-all hover:bg-gray-100 dark:hover:bg-zinc-800">
+                    <i class="fa-solid fa-compass text-lg w-6 text-center"></i>
+                    <span>Explore & People</span>
+                </button>
+                <button onclick="navigateTo('messages')" data-nav="messages" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-semibold transition-all hover:bg-gray-100 dark:hover:bg-zinc-800">
+                    <div class="flex items-center gap-4">
+                        <i class="fa-solid fa-paper-plane text-lg w-6 text-center"></i>
+                        <span>Messages & Calls</span>
+                    </div>
+                    <span id="sidebar-unread-badge" class="hidden px-2 py-0.5 text-xs font-bold bg-rose-500 text-white rounded-full">0</span>
+                </button>
+                <button onclick="navigateTo('notifications')" data-nav="notifications" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-semibold transition-all hover:bg-gray-100 dark:hover:bg-zinc-800">
+                    <div class="flex items-center gap-4">
+                        <i class="fa-solid fa-heart text-lg w-6 text-center"></i>
+                        <span>Notifications</span>
+                    </div>
+                    <span id="sidebar-notif-badge" class="hidden w-2.5 h-2.5 bg-rose-500 rounded-full"></span>
+                </button>
+                <button onclick="openProfile(currentUser.id)" data-nav="profile" class="nav-btn w-full flex items-center gap-4 px-4 py-3 rounded-2xl text-sm font-semibold transition-all hover:bg-gray-100 dark:hover:bg-zinc-800">
+                    <img id="sidebar-user-avatar" src="" alt="Me" class="w-6 h-6 rounded-full object-cover ring-2 ring-indigo-500/40">
+                    <span>My Profile</span>
+                </button>
+
+                <div class="pt-4">
+                    <button onclick="openCreatePostModal()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold text-sm shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 transition-all active:scale-95">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Create Post</span>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Bottom Controls: Theme Toggle & Account Switcher/Logout -->
+            <div class="pt-4 border-t border-gray-200 dark:border-zinc-800 space-y-2">
+                <button onclick="toggleTheme()" class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-semibold text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+                    <span class="flex items-center gap-2.5">
+                        <i id="theme-icon" class="fa-solid fa-moon text-sm"></i>
+                        <span id="theme-label">Dark Mode</span>
+                    </span>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-gray-200 dark:bg-zinc-700">Switch</span>
+                </button>
+                <button onclick="logout()" class="w-full flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors">
+                    <i class="fa-solid fa-right-from-bracket text-sm"></i>
+                    <span>Switch Account / Log Out</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MOBILE TOP HEADER -->
+        <header class="md:hidden sticky top-0 z-30 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md border-b border-gray-200 dark:border-zinc-800 px-4 py-3 flex items-center justify-between">
+            <div onclick="navigateTo('feed')" class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-600 to-pink-500 text-white flex items-center justify-center text-sm font-bold">
+                    <i class="fa-solid fa-bolt"></i>
+                </div>
+                <span class="text-lg font-extrabold tracking-tight">Nexus</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-gray-100 dark:bg-zinc-800 flex items-center justify-center text-gray-600 dark:text-zinc-300">
+                    <i id="mobile-theme-icon" class="fa-solid fa-moon text-sm"></i>
+                </button>
+                <button onclick="navigateTo('notifications')" class="relative w-9 h-9 rounded-full bg-gray-100 dark:bg-zinc-800 flex items-center justify-center text-gray-600 dark:text-zinc-300">
+                    <i class="fa-regular fa-heart text-base"></i>
+                    <span id="mobile-notif-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full"></span>
+                </button>
+                <button onclick="navigateTo('messages')" class="relative w-9 h-9 rounded-full bg-gray-100 dark:bg-zinc-800 flex items-center justify-center text-gray-600 dark:text-zinc-300">
+                    <i class="fa-regular fa-paper-plane text-base"></i>
+                    <span id="mobile-msg-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full"></span>
+                </button>
+                <button onclick="logout()" title="Switch Account" class="w-9 h-9 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 flex items-center justify-center">
+                    <i class="fa-solid fa-right-from-bracket text-sm"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 md:ml-64 lg:ml-72 pb-20 md:pb-8">
+            <div class="max-w-5xl mx-auto px-3 sm:px-6 pt-4 md:pt-6">
+
+                <!-- ==================== VIEW 1: HOME FEED ==================== -->
+                <div id="view-feed" class="app-view grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Center Feed Column -->
+                    <div class="lg:col-span-8 space-y-5">
+                        
+                        <!-- Stories Horizontal Tray -->
+                        <section class="bg-white dark:bg-zinc-900 rounded-2xl p-4 border border-gray-200/80 dark:border-zinc-800 shadow-sm">
+                            <div id="stories-container" class="flex items-center gap-4 overflow-x-auto no-scrollbar pb-1">
+                                <!-- Stories rendered here -->
+                            </div>
+                        </section>
+
+                        <!-- Facebook-style Quick Post Composer Box -->
+                        <section class="bg-white dark:bg-zinc-900 rounded-2xl p-4 border border-gray-200/80 dark:border-zinc-800 shadow-sm">
+                            <div class="flex items-center gap-3">
+                                <img id="composer-avatar" src="" alt="Avatar" onclick="openProfile(currentUser.id)" class="w-10 h-10 rounded-full object-cover cursor-pointer">
+                                <button onclick="openCreatePostModal()" class="flex-1 text-left px-4 py-2.5 rounded-full bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200/70 dark:hover:bg-zinc-700/70 text-gray-500 dark:text-zinc-400 text-sm transition-colors">
+                                    What's on your mind? Share a photo or update...
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between pt-3 mt-3 border-t border-gray-100 dark:border-zinc-800/80 text-xs font-semibold text-gray-600 dark:text-zinc-400">
+                                <button onclick="openCreatePostModal('photo')" class="flex-1 flex items-center justify-center gap-2 py-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+                                    <i class="fa-solid fa-image text-emerald-500 text-base"></i>
+                                    <span>Photo / Image</span>
+                                </button>
+                                <button onclick="openAddStoryModal()" class="flex-1 flex items-center justify-center gap-2 py-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+                                    <i class="fa-solid fa-circle-plus text-pink-500 text-base"></i>
+                                    <span>Add Story</span>
+                                </button>
+                                <button onclick="navigateTo('messages')" class="flex-1 flex items-center justify-center gap-2 py-1.5 rounded-xl hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+                                    <i class="fa-solid fa-video text-indigo-500 text-base"></i>
+                                    <span>Video Call</span>
+                                </button>
+                            </div>
+                        </section>
+
+                        <!-- Feed Filter Tabs -->
+                        <div class="flex items-center gap-2 bg-white dark:bg-zinc-900 p-1.5 rounded-2xl border border-gray-200/80 dark:border-zinc-800 shadow-sm">
+                            <button id="filter-foryou" onclick="setFeedFilter('foryou')" class="flex-1 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition-all">
+                                For You (All Public Posts)
+                            </button>
+                            <button id="filter-following" onclick="setFeedFilter('following')" class="flex-1 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-all">
+                                Following
+                            </button>
+                        </div>
+
+                        <!-- Posts Stream -->
+                        <div id="feed-posts-container" class="space-y-5">
+                            <!-- Posts rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Right Discovery Sidebar (Desktop) -->
+                    <div class="hidden lg:block lg:col-span-4 space-y-5">
+                        <!-- Current User Mini Card -->
+                        <div class="bg-white dark:bg-zinc-900 rounded-2xl p-4 border border-gray-200/80 dark:border-zinc-800 shadow-sm flex items-center justify-between">
+                            <div onclick="openProfile(currentUser.id)" class="flex items-center gap-3 cursor-pointer">
+                                <img id="right-card-avatar" src="" alt="User" class="w-12 h-12 rounded-full object-cover ring-2 ring-indigo-500/30">
+                                <div>
+                                    <p id="right-card-username" class="text-sm font-bold leading-tight"></p>
+                                    <p id="right-card-name" class="text-xs text-gray-500 dark:text-zinc-400"></p>
+                                </div>
+                            </div>
+                            <button onclick="logout()" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Switch</button>
+                        </div>
+
+                        <!-- Suggested People / All Registered Accounts -->
+                        <div class="bg-white dark:bg-zinc-900 rounded-2xl p-4 border border-gray-200/80 dark:border-zinc-800 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-zinc-400">People on Nexus</h3>
+                                <button onclick="navigateTo('explore')" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">See All</button>
+                            </div>
+                            <div id="suggested-users-list" class="space-y-3">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Quick Call Shortcuts -->
+                        <div class="bg-gradient-to-br from-indigo-600 to-purple-700 rounded-2xl p-4 text-white shadow-md">
+                            <h3 class="text-sm font-bold mb-1 flex items-center gap-2">
+                                <i class="fa-solid fa-headset"></i> Live Audio & Video Calls
+                            </h3>
+                            <p class="text-xs text-indigo-100 mb-3">Jump into a direct chat or start a face-to-face call with any registered member.</p>
+                            <button onclick="navigateTo('messages')" class="w-full py-2 rounded-xl bg-white text-indigo-700 font-bold text-xs hover:bg-indigo-50 transition-colors">
+                                Open Messenger
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== VIEW 2: EXPLORE & SEARCH ==================== -->
+                <div id="view-explore" class="app-view hidden space-y-6">
+                    <div class="bg-white dark:bg-zinc-900 rounded-2xl p-5 border border-gray-200 dark:border-zinc-800 shadow-sm">
+                        <h2 class="text-xl font-extrabold mb-1">Discover People & Creators</h2>
+                        <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Every account registered in LocalStorage appears here automatically.</p>
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" id="explore-search-input" oninput="renderExplore()" placeholder="Search by name, @username, or bio..." class="w-full pl-11 pr-4 py-3 rounded-xl bg-gray-100 dark:bg-zinc-800 border border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-zinc-900 focus:outline-none text-sm transition-all">
+                        </div>
+                    </div>
+
+                    <!-- Registered Users Grid -->
+                    <div>
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-zinc-400 mb-3">All Registered Accounts</h3>
+                        <div id="explore-users-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <!-- User cards rendered here -->
+                        </div>
+                    </div>
+
+                    <!-- Explore Media Grid -->
+                    <div>
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-gray-500 dark:text-zinc-400 mb-3">Trending Visual Posts</h3>
+                        <div id="explore-posts-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-4">
+                            <!-- Visual posts grid -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== VIEW 3: USER PROFILE ==================== -->
+                <div id="view-profile" class="app-view hidden space-y-6">
+                    <div id="profile-header-container" class="bg-white dark:bg-zinc-900 rounded-3xl overflow-hidden border border-gray-200 dark:border-zinc-800 shadow-sm">
+                        <!-- Profile Cover & Details rendered dynamically -->
+                    </div>
+
+                    <!-- Profile Tabs -->
+                    <div class="flex items-center justify-center gap-6 border-b border-gray-200 dark:border-zinc-800">
+                        <button id="prof-tab-posts" onclick="switchProfileTab('posts')" class="py-3 px-4 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 flex items-center gap-2">
+                            <i class="fa-solid fa-table-cells"></i> Posts
+                        </button>
+                        <button id="prof-tab-saved" onclick="switchProfileTab('saved')" class="py-3 px-4 text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-zinc-200 flex items-center gap-2">
+                            <i class="fa-regular fa-bookmark"></i> Saved
+                        </button>
+                    </div>
+
+                    <!-- Profile Posts Grid -->
+                    <div id="profile-posts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- User posts rendered here -->
+                    </div>
+                </div>
+
+                <!-- ==================== VIEW 4: MESSAGES & CALLS ==================== -->
+                <div id="view-messages" class="app-view hidden">
+                    <div class="bg-white dark:bg-zinc-900 rounded-3xl border border-gray-200 dark:border-zinc-800 shadow-sm overflow-hidden h-[calc(100vh-8.5rem)] md:h-[calc(100vh-4rem)] flex">
+                        
+                        <!-- Contacts List Sidebar -->
+                        <div id="chat-contacts-pane" class="w-full md:w-80 border-r border-gray-200 dark:border-zinc-800 flex flex-col">
+                            <div class="p-4 border-b border-gray-200 dark:border-zinc-800">
+                                <h2 class="text-lg font-extrabold mb-2">Direct Messages</h2>
+                                <input type="text" id="chat-user-search" oninput="renderChatContacts()" placeholder="Search people to message..." class="w-full px-3.5 py-2 rounded-xl bg-gray-100 dark:bg-zinc-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <div id="chat-contacts-list" class="flex-1 overflow-y-auto divide-y divide-gray-100 dark:divide-zinc-800/60">
+                                <!-- Contacts populated here -->
+                            </div>
+                        </div>
+
+                        <!-- Active Chat Thread Pane -->
+                        <div id="chat-thread-pane" class="hidden md:flex flex-1 flex-col bg-gray-50/50 dark:bg-zinc-950/40">
+                            <!-- Empty State -->
+                            <div id="chat-empty-state" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+                                <div class="w-16 h-16 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-2xl mb-4">
+                                    <i class="fa-regular fa-paper-plane"></i>
+                                </div>
+                                <h3 class="text-lg font-bold mb-1">Your Messages & Calls</h3>
+                                <p class="text-xs text-gray-500 dark:text-zinc-400 max-w-xs">Select any registered user on the left to send messages, or start an Audio or Video call.</p>
+                            </div>
+
+                            <!-- Active Conversation UI -->
+                            <div id="chat-active-container" class="hidden flex-1 flex flex-col h-full">
+                                <!-- Chat Header with Audio & Video Call Buttons -->
+                                <div class="px-4 py-3 bg-white dark:bg-zinc-900 border-b border-gray-200 dark:border-zinc-800 flex items-center justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <button onclick="closeMobileChat()" class="md:hidden w-8 h-8 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800 flex items-center justify-center">
+                                            <i class="fa-solid fa-arrow-left"></i>
+                                        </button>
+                                        <img id="chat-partner-avatar" src="" alt="Partner" onclick="openProfile(activeChatPartnerId)" class="w-10 h-10 rounded-full object-cover cursor-pointer">
+                                        <div onclick="openProfile(activeChatPartnerId)" class="cursor-pointer">
+                                            <h4 id="chat-partner-name" class="text-sm font-bold leading-tight"></h4>
+                                            <p id="chat-partner-status" class="text-[11px] text-emerald-500 font-medium flex items-center gap-1">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Active now
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <!-- Call Action Buttons -->
+                                    <div class="flex items-center gap-2">
+                                        <button onclick="startCall('audio')" title="Start Audio Call" class="w-10 h-10 rounded-full bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center transition-colors">
+                                            <i class="fa-solid fa-phone"></i>
+                                        </button>
+                                        <button onclick="startCall('video')" title="Start Video Call" class="w-10 h-10 rounded-full bg-pink-50 dark:bg-pink-950/50 hover:bg-pink-100 dark:hover:bg-pink-900/60 text-pink-600 dark:text-pink-400 flex items-center justify-center transition-colors">
+                                            <i class="fa-solid fa-video"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Messages Stream -->
+                                <div id="chat-messages-stream" class="flex-1 overflow-y-auto p-4 space-y-3">
+                                    <!-- Messages rendered here -->
+                                </div>
+
+                                <!-- Message Input -->
+                                <form onsubmit="sendChatMessage(event)" class="p-3 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 flex items-center gap-2">
+                                    <input type="text" id="chat-message-input" placeholder="Write a message..." autocomplete="off" class="flex-1 px-4 py-2.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <button type="submit" class="w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shadow-md transition-transform active:scale-95">
+                                        <i class="fa-solid fa-paper-plane text-sm"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== VIEW 5: NOTIFICATIONS ==================== -->
+                <div id="view-notifications" class="app-view hidden max-w-2xl mx-auto">
+                    <div class="bg-white dark:bg-zinc-900 rounded-3xl p-5 border border-gray-200 dark:border-zinc-800 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-xl font-extrabold">Activity & Notifications</h2>
+                            <button onclick="markAllNotificationsRead()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Mark all read</button>
+                        </div>
+                        <div id="notifications-list" class="divide-y divide-gray-100 dark:divide-zinc-800">
+                            <!-- Notifications rendered here -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- MOBILE BOTTOM NAVIGATION BAR -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-t border-gray-200 dark:border-zinc-800 flex items-center justify-around py-2 px-2 z-30">
+            <button onclick="navigateTo('feed')" data-nav="feed" class="mobile-nav-btn p-2.5 rounded-xl text-gray-600 dark:text-zinc-400">
+                <i class="fa-solid fa-house text-xl"></i>
+            </button>
+            <button onclick="navigateTo('explore')" data-nav="explore" class="mobile-nav-btn p-2.5 rounded-xl text-gray-600 dark:text-zinc-400">
+                <i class="fa-solid fa-compass text-xl"></i>
+            </button>
+            <button onclick="openCreatePostModal()" class="p-2.5 rounded-xl bg-gradient-to-tr from-indigo-600 to-pink-500 text-white shadow-md">
+                <i class="fa-solid fa-plus text-lg"></i>
+            </button>
+            <button onclick="navigateTo('messages')" data-nav="messages" class="mobile-nav-btn p-2.5 rounded-xl text-gray-600 dark:text-zinc-400">
+                <i class="fa-solid fa-paper-plane text-xl"></i>
+            </button>
+            <button onclick="openProfile(currentUser.id)" data-nav="profile" class="mobile-nav-btn p-2 rounded-xl">
+                <img id="mobile-nav-avatar" src="" alt="Me" class="w-7 h-7 rounded-full object-cover ring-2 ring-indigo-500/40">
+            </button>
+        </nav>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- 1. CREATE POST MODAL -->
+    <div id="create-post-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-zinc-900 w-full max-w-lg rounded-3xl shadow-2xl border border-gray-200 dark:border-zinc-800 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div class="px-5 py-4 border-b border-gray-200 dark:border-zinc-800 flex items-center justify-between">
+                <h3 class="text-base font-extrabold">Create New Post</h3>
+                <button onclick="closeModal('create-post-modal')" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-zinc-800 flex items-center justify-center text-gray-500 hover:text-gray-900 dark:hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreatePost(event)" class="p-5 space-y-4">
+                <div class="flex items-center gap-3">
+                    <img id="post-modal-avatar" src="" alt="User" class="w-10 h-10 rounded-full object-cover">
+                    <div>
+                        <p id="post-modal-name" class="text-sm font-bold"></p>
+                        <span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-semibold">
+                            <i class="fa-solid fa-earth-americas mr-1"></i> Public to all users
+                        </span>
+                    </div>
+                </div>
+
+                <textarea id="post-caption-input" rows="3" placeholder="Write a caption, share a story, or ask a question..." class="w-full p-3 rounded-2xl bg-gray-50 dark:bg-zinc-800/70 border border-gray-200 dark:border-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm resize-none"></textarea>
+
+                <!-- Image Attachment Options -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center gap-2">
+                        <label class="flex-1 cursor-pointer flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border-2 border-dashed border-gray-300 dark:border-zinc-700 hover:border-indigo-500 text-xs font-semibold text-gray-600 dark:text-zinc-300 transition-colors">
+                            <i class="fa-solid fa-cloud-arrow-up text-indigo-500 text-base"></i>
+                            <span>Upload Photo from Device</span>
+                            <input type="file" id="post-file-input" accept="image/*" onchange="handlePostImageUpload(event)" class="hidden">
+                        </label>
+                    </div>
+                    <input type="url" id="post-url-input" oninput="handlePostUrlPreview(this.value)" placeholder="Or paste an image URL (https://...)" class="w-full px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-zinc-800/70 border border-gray-200 dark:border-zinc-700 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <!-- Image Preview Box -->
+                <div id="post-image-preview-wrap" class="hidden relative rounded-2xl overflow-hidden bg-gray-100 dark:bg-zinc-800 max-h-60">
+                    <img id="post-image-preview" src="" alt="Preview" class="w-full h-full object-cover">
+                    <button type="button" onclick="clearPostImagePreview()" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center text-xs hover:bg-black">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-pink-600 hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-indigo-500/20 transition-all">
+                    Share Post Now
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. ADD STORY MODAL -->
+    <div id="add-story-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-zinc-900 w-full max-w-md rounded-3xl shadow-2xl border border-gray-200 dark:border-zinc-800 overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-200 dark:border-zinc-800 flex items-center justify-between">
+                <h3 class="text-base font-extrabold">Add to Your Story</h3>
+                <button onclick="closeModal('add-story-modal')" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-zinc-800 flex items-center justify-center text-gray-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="handleCreateStory(event)" class="p-5 space-y-4">
+                <!-- Story Preview Card -->
+                <div id="story-preview-box" class="h-64 rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 flex items-center justify-center p-6 text-center text-white relative overflow-hidden shadow-inner">
+                    <img id="story-preview-img" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover">
+                    <div id="story-preview-overlay" class="hidden absolute inset-0 bg-black/30"></div>
+                    <p id="story-preview-text" class="relative z-10 text-xl font-extrabold drop-shadow-md break-words max-w-full">Your story text...</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Story Caption / Text</label>
+                    <input type="text" id="story-text-input" oninput="updateStoryPreview()" maxlength="100" placeholder="Type something fun..." class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs font-semibold text-center flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-camera text-indigo-500"></i>
+                        <span>Upload Photo</span>
+                        <input type="file" id="story-file-input" accept="image/*" onchange="handleStoryImageUpload(event)" class="hidden">
+                    </label>
+                    <button type="button" onclick="cycleStoryGradient()" class="py-2.5 px-3 rounded-xl bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs font-semibold flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-palette text-pink-500"></i>
+                        <span>Change Color</span>
+                    </button>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-pink-600 to-orange-500 text-white font-bold text-sm shadow-lg">
+                    Publish Story (24h)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. FULL-SCREEN INTERACTIVE STORY VIEWER -->
+    <div id="story-viewer-modal" class="fixed inset-0 z-[60] hidden bg-black/95 flex items-center justify-center p-2 sm:p-4">
+        <div class="relative w-full max-w-md h-[85vh] max-h-[750px] rounded-3xl overflow-hidden bg-zinc-900 shadow-2xl flex flex-col justify-between border border-zinc-800">
+            <!-- Top Progress Bars & User Info -->
+            <div class="relative z-20 p-4 bg-gradient-to-b from-black/80 to-transparent">
+                <div id="story-progress-bars" class="flex gap-1.5 mb-3">
+                    <!-- Dynamic progress segments -->
+                </div>
+                <div class="flex items-center justify-between text-white">
+                    <div class="flex items-center gap-2.5">
+                        <img id="viewer-story-avatar" src="" alt="" class="w-9 h-9 rounded-full object-cover border border-white/40">
+                        <div>
+                            <p id="viewer-story-username" class="text-sm font-bold leading-none"></p>
+                            <p id="viewer-story-time" class="text-[11px] text-gray-300 mt-0.5"></p>
+                        </div>
+                    </div>
+                    <button onclick="closeStoryViewer()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Story Media & Caption Content -->
+            <div id="viewer-story-canvas" class="absolute inset-0 flex items-center justify-center p-6 text-center">
+                <img id="viewer-story-img" src="" alt="" class="hidden absolute inset-0 w-full h-full object-cover">
+                <div id="viewer-story-shade" class="hidden absolute inset-0 bg-black/30"></div>
+                <p id="viewer-story-caption" class="relative z-10 text-2xl font-extrabold text-white drop-shadow-lg px-4"></p>
+            </div>
+
+            <!-- Tap Left / Right Invisible Zones -->
+            <div onclick="prevStory()" class="absolute inset-y-20 left-0 w-1/3 z-10 cursor-pointer"></div>
+            <div onclick="nextStory()" class="absolute inset-y-20 right-0 w-1/3 z-10 cursor-pointer"></div>
+
+            <!-- Bottom Reply Input -->
+            <form onsubmit="replyToStory(event)" class="relative z-20 p-4 bg-gradient-to-t from-black/90 to-transparent flex items-center gap-2">
+                <input type="text" id="story-reply-input" placeholder="Send a direct reply..." class="flex-1 px-4 py-2.5 rounded-full bg-white/15 backdrop-blur-md text-white placeholder-gray-300 text-xs border border-white/20 focus:outline-none focus:border-white">
+                <button type="submit" class="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center">
+                    <i class="fa-solid fa-paper-plane text-xs"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. EDIT PROFILE MODAL -->
+    <div id="edit-profile-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-zinc-900 w-full max-w-md rounded-3xl shadow-2xl border border-gray-200 dark:border-zinc-800 overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-200 dark:border-zinc-800 flex items-center justify-between">
+                <h3 class="text-base font-extrabold">Edit Profile</h3>
+                <button onclick="closeModal('edit-profile-modal')" class="w-8 h-8 rounded-full bg-gray-100 dark:bg-zinc-800 flex items-center justify-center text-gray-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="handleUpdateProfile(event)" class="p-5 space-y-4">
+                <div class="flex flex-col items-center gap-2">
+                    <img id="edit-avatar-preview" src="" alt="Avatar" class="w-20 h-20 rounded-full object-cover ring-4 ring-indigo-500/20">
+                    <label class="cursor-pointer text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                        Change Profile Photo
+                        <input type="file" accept="image/*" onchange="handleAvatarFileChange(event)" class="hidden">
+                    </label>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Display Name</label>
+                    <input type="text" id="edit-name-input" required class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Bio</label>
+                    <textarea id="edit-bio-input" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-sm resize-none"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Avatar Image URL (Optional)</label>
+                    <input type="url" id="edit-avatar-url" oninput="document.getElementById('edit-avatar-preview').src = this.value || currentUser.avatar" placeholder="https://..." class="w-full px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-xs">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg">
+                    Save Changes
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. AUDIO & VIDEO CALL OVERLAY MODAL (WebRTC + Simulation Fallback) -->
+    <div id="call-modal" class="fixed inset-0 z-[70] hidden bg-zinc-950/95 backdrop-blur-xl flex flex-col items-center justify-between p-6 text-white">
+        <!-- Top Call Info -->
+        <div class="text-center mt-6 z-10">
+            <span id="call-type-badge" class="px-3 py-1 rounded-full bg-white/10 text-xs font-semibold uppercase tracking-wider text-indigo-300">
+                Video Call
+            </span>
+            <h2 id="call-partner-title" class="text-2xl font-extrabold mt-3">Alex Rivera</h2>
+            <p id="call-status-text" class="text-sm text-emerald-400 font-medium mt-1">Connecting...</p>
+        </div>
+
+        <!-- Center Video Stage / Avatar Pulse -->
+        <div class="relative w-full max-w-2xl flex-1 my-6 rounded-3xl overflow-hidden bg-zinc-900 border border-zinc-800 shadow-2xl flex items-center justify-center">
+            <!-- Simulated Remote Partner Feed -->
+            <div id="remote-call-stage" class="flex flex-col items-center justify-center text-center p-6">
+                <div class="relative animate-call-ring rounded-full mb-5">
+                    <img id="call-partner-img" src="" alt="Partner" class="w-28 h-28 sm:w-36 sm:h-36 rounded-full object-cover border-4 border-zinc-800 shadow-xl">
+                </div>
+                <p id="call-wave-indicator" class="text-xs text-zinc-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-wave-square text-emerald-400 animate-pulse"></i> Encrypted Peer Connection
+                </p>
+            </div>
+
+            <!-- Local Self-View Picture-in-Picture (WebRTC Camera Stream) -->
+            <div id="local-video-pip" class="hidden absolute bottom-4 right-4 w-32 sm:w-44 h-44 sm:h-56 rounded-2xl overflow-hidden bg-black border-2 border-white/20 shadow-2xl">
+                <video id="local-webrtc-video" autoplay muted playsinline class="w-full h-full object-cover scale-x-[-1]"></video>
+                <div id="camera-fallback-badge" class="hidden absolute inset-0 bg-zinc-800 flex flex-col items-center justify-center text-center p-2">
+                    <i class="fa-solid fa-video-slash text-zinc-400 text-lg mb-1"></i>
+                    <span class="text-[10px] text-zinc-400">Camera Preview Unavailable</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Call Controls -->
+        <div class="flex items-center gap-5 mb-4 z-10">
+            <button id="btn-toggle-mic" onclick="toggleCallMic()" class="w-14 h-14 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-xl transition-colors">
+                <i class="fa-solid fa-microphone"></i>
+            </button>
+            <button id="btn-toggle-cam" onclick="toggleCallCamera()" class="w-14 h-14 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-xl transition-colors">
+                <i class="fa-solid fa-video"></i>
+            </button>
+            <button onclick="endCall()" class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-700 flex items-center justify-center text-2xl shadow-lg shadow-rose-600/40 transition-transform active:scale-95">
+                <i class="fa-solid fa-phone-slash"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== APPLICATION LOGIC (VANILLA JS + LOCALSTORAGE) ==================== -->
+    <script>
+        /**
+         * NEXUS SOCIAL - COMPLETE STATE & STORAGE ENGINE
+         * All users, posts, stories, messages, and notifications live in LocalStorage
+         * so any registered account is immediately visible across the entire app.
+         */
+        const STORAGE_KEYS = {
+            USERS: 'nexus_users_v1',
+            POSTS: 'nexus_posts_v1',
+            STORIES: 'nexus_stories_v1',
+            MESSAGES: 'nexus_messages_v1',
+            NOTIFICATIONS: 'nexus_notifications_v1',
+            SESSION: 'nexus_current_user_id_v1',
+            THEME: 'nexus_theme_v1'
+        };
+
+        const STORY_GRADIENTS = [
+            'from-indigo-600 via-purple-600 to-pink-500',
+            'from-emerald-500 via-teal-600 to-cyan-600',
+            'from-orange-500 via-rose-500 to-pink-600',
+            'from-blue-600 via-indigo-700 to-violet-800',
+            'from-fuchsia-600 via-purple-600 to-indigo-600'
+        ];
+
+        // Global Runtime State
+        let currentUser = null;
+        let currentView = 'feed';
+        let feedFilter = 'foryou';
+        let viewedProfileId = null;
+        let profileTab = 'posts';
+        let activeChatPartnerId = null;
+
+        // Temporary Media Draft State
+        let draftPostImage = '';
+        let draftStoryImage = '';
+        let draftStoryGradientIdx = 0;
+        let draftEditAvatar = '';
+
+        // Story Viewer Runtime State
+        let activeStoryUserGroup = [];
+        let activeStoryIndex = 0;
+        let storyTimerInterval = null;
+
+        // WebRTC Call State
+        let localMediaStream = null;
+        let callTimerInterval = null;
+        let callSeconds = 0;
+        let isMicMuted = false;
+        let isCamOff = false;
+        let activeCallType = 'video';
+
+        // ==================== 1. SEED DATA INITIALIZATION ====================
+        function initializeDatabase() {
+            if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
+                const defaultUsers = [
+                    {
+                        id: 'u_alex',
+                        username: 'alex_dev',
+                        name: 'Alex Rivera',
+                        email: 'alex@nexus.app',
+                        password: '123456',
+                        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80',
+                        bio: 'Full-Stack Engineer 🚀 Building open-source web apps & capturing neon cityscapes.',
+                        followers: ['u_sarah', 'u_mike'],
+                        following: ['u_sarah', 'u_mike']
+                    },
+                    {
+                        id: 'u_sarah',
+                        username: 'sarah_design',
+                        name: 'Sarah Chen',
+                        email: 'sarah@nexus.app',
+                        password: '123456',
+                        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=300&auto=format&fit=crop&q=80',
+                        bio: 'Product Designer ✨ Minimalism, matcha lattes, and UI micro-interactions.',
+                        followers: ['u_alex', 'u_mike'],
+                        following: ['u_alex']
+                    },
+                    {
+                        id: 'u_mike',
+                        username: 'mike_travel',
+                        name: 'Mike Vance',
+                        email: 'mike@nexus.app',
+                        password: '123456',
+                        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=300&auto=format&fit=crop&q=80',
+                        bio: 'Adventure Photographer 🏔️ 34 countries & counting. Always chasing golden hour.',
+                        followers: ['u_alex'],
+                        following: ['u_alex', 'u_sarah']
+                    }
+                ];
+                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(defaultUsers));
+            }
+
+            if (!localStorage.getItem(STORAGE_KEYS.POSTS)) {
+                const now = Date.now();
+                const defaultPosts = [
+                    {
+                        id: 'p_101',
+                        userId: 'u_sarah',
+                        caption: 'Morning workspace setup ready for a fresh design sprint! Clean desk, clear mind ✨💻',
+                        image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=900&auto=format&fit=crop&q=80',
+                        likes: ['u_alex', 'u_mike'],
+                        savedBy: ['u_alex'],
+                        comments: [
+                            { id: 'c_1', userId: 'u_alex', text: 'Love that monitor lighting setup! 🔥', timestamp: now - 3200000 }
+                        ],
+                        timestamp: now - 3600000 * 2
+                    },
+                    {
+                        id: 'p_102',
+                        userId: 'u_mike',
+                        caption: 'Woke up above the clouds in the Swiss Alps today. Nature never fails to amaze me 🏔️🌲',
+                        image: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=900&auto=format&fit=crop&q=80',
+                        likes: ['u_alex', 'u_sarah'],
+                        savedBy: [],
+                        comments: [
+                            { id: 'c_2', userId: 'u_sarah', text: 'Unreal view!! Take me there next time 😍', timestamp: now - 5400000 }
+                        ],
+                        timestamp: now - 3600000 * 5
+                    },
+                    {
+                        id: 'p_103',
+                        userId: 'u_alex',
+                        caption: 'Late night coding session with some synthwave beats. Just shipped real-time video calls on Nexus! ⚡',
+                        image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=900&auto=format&fit=crop&q=80',
+                        likes: ['u_sarah'],
+                        savedBy: [],
+                        comments: [],
+                        timestamp: now - 3600000 * 9
+                    }
+                ];
+                localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(defaultPosts));
+            }
+
+            if (!localStorage.getItem(STORAGE_KEYS.STORIES)) {
+                const now = Date.now();
+                const defaultStories = [
+                    {
+                        id: 's_1',
+                        userId: 'u_sarah',
+                        text: 'Coffee first, pixels second ☕✨',
+                        image: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600&auto=format&fit=crop&q=80',
+                        gradient: STORY_GRADIENTS[0],
+                        viewedBy: [],
+                        timestamp: now - 1800000
+                    },
+                    {
+                        id: 's_2',
+                        userId: 'u_mike',
+                        text: 'Golden hour trail run 🏃‍♂️🌄',
+                        image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=600&auto=format&fit=crop&q=80',
+                        gradient: STORY_GRADIENTS[2],
+                        viewedBy: [],
+                        timestamp: now - 3600000
+                    }
+                ];
+                localStorage.setItem(STORAGE_KEYS.STORIES, JSON.stringify(defaultStories));
+            }
+
+            if (!localStorage.getItem(STORAGE_KEYS.MESSAGES)) {
+                const now = Date.now();
+                const defaultMessages = [
+                    {
+                        id: 'm_1',
+                        senderId: 'u_sarah',
+                        receiverId: 'u_alex',
+                        text: 'Hey Alex! Have you tested the new video call feature yet?',
+                        read: false,
+                        timestamp: now - 600000
+                    },
+                    {
+                        id: 'm_2',
+                        senderId: 'u_alex',
+                        receiverId: 'u_sarah',
+                        text: 'Just finished it! Click the video icon at the top right to try it out.',
+                        read: true,
+                        timestamp: now - 300000
+                    }
+                ];
+                localStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(defaultMessages));
+            }
+
+            if (!localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS)) {
+                localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify([]));
+            }
+        }
+
+        // Database Helper Getters & Setters
+        const getUsers = () => JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
+        const saveUsers = (users) => localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+        const getUserById = (id) => getUsers().find(u => u.id === id);
+
+        const getPosts = () => JSON.parse(localStorage.getItem(STORAGE_KEYS.POSTS) || '[]');
+        const savePosts = (posts) => localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(posts));
+
+        const getStories = () => {
+            const all = JSON.parse(localStorage.getItem(STORAGE_KEYS.STORIES) || '[]');
+            const cutoff = Date.now() - (24 * 60 * 60 * 1000); // 24 hour lifespan
+            return all.filter(s => s.timestamp > cutoff);
+        };
+        const saveStories = (stories) => localStorage.setItem(STORAGE_KEYS.STORIES, JSON.stringify(stories));
+
+        const getMessages = () => JSON.parse(localStorage.getItem(STORAGE_KEYS.MESSAGES) || '[]');
+        const saveMessages = (msgs) => localStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify(msgs));
+
+        const getNotifications = () => JSON.parse(localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS) || '[]');
+        const saveNotifications = (notifs) => localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS, JSON.stringify(notifs));
+
+        function pushNotification(targetUserId, type, text, refId = null) {
+            if (targetUserId === currentUser.id) return;
+            const notifs = getNotifications();
+            notifs.unshift({
+                id: 'n_' + Date.now() + Math.random().toString(36).substr(2, 4),
+                targetUserId,
+                actorId: currentUser.id,
+                type,
+                text,
+                refId,
+                read: false,
+                timestamp: Date.now()
+            });
+            saveNotifications(notifs.slice(0, 60));
+        }
+
+        // ==================== 2. IMAGE COMPRESSION FOR LOCALSTORAGE ====================
+        function compressImageFile(file, maxWidth = 800, quality = 0.72) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // ==================== 3. AUTHENTICATION & ACCOUNT SWITCHING ====================
+        function renderDemoAccountsList() {
+            const container = document.getElementById('demo-accounts-list');
+            const users = getUsers();
+            container.innerHTML = users.map(u => `
+                <button type="button" onclick="quickLogin('${u.id}')" class="w-full flex items-center justify-between p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-left">
+                    <div class="flex items-center gap-2.5">
+                        <img src="${u.avatar}" alt="${u.name}" class="w-8 h-8 rounded-full object-cover border border-white/40">
+                        <div>
+                            <p class="text-xs font-bold text-white leading-tight">${escapeHTML(u.name)}</p>
+                            <p class="text-[11px] text-indigo-200">@${escapeHTML(u.username)}</p>
+                        </div>
+                    </div>
+                    <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white text-indigo-700">Enter</span>
+                </button>
+            `).join('');
+        }
+
+        function switchAuthTab(mode) {
+            const loginForm = document.getElementById('login-form');
+            const signupForm = document.getElementById('signup-form');
+            const tabLogin = document.getElementById('tab-login');
+            const tabSignup = document.getElementById('tab-signup');
+
+            if (mode === 'login') {
+                loginForm.classList.remove('hidden');
+                signupForm.classList.add('hidden');
+                tabLogin.classList.add('bg-white', 'dark:bg-zinc-700', 'shadow-sm', 'text-gray-900', 'dark:text-white');
+                tabLogin.classList.remove('text-gray-500', 'dark:text-zinc-400');
+                tabSignup.classList.remove('bg-white', 'dark:bg-zinc-700', 'shadow-sm', 'text-gray-900', 'dark:text-white');
+                tabSignup.classList.add('text-gray-500', 'dark:text-zinc-400');
+            } else {
+                signupForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+                tabSignup.classList.add('bg-white', 'dark:bg-zinc-700', 'shadow-sm', 'text-gray-900', 'dark:text-white');
+                tabSignup.classList.remove('text-gray-500', 'dark:text-zinc-400');
+                tabLogin.classList.remove('bg-white', 'dark:bg-zinc-700', 'shadow-sm', 'text-gray-900', 'dark:text-white');
+                tabLogin.classList.add('text-gray-500', 'dark:text-zinc-400');
+            }
+        }
+
+        function quickLogin(userId) {
+            const user = getUserById(userId);
+            if (!user) return;
+            localStorage.setItem(STORAGE_KEYS.SESSION, user.id);
+            bootAppForUser(user);
+            showToast(`Welcome back, ${user.name}!`);
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const identifier = document.getElementById('login-identifier').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value;
+            const errEl = document.getElementById('login-error');
+
+            const users = getUsers();
+            const matched = users.find(u =>
+                (u.username.toLowerCase() === identifier || u.email.toLowerCase() === identifier) &&
+                u.password === password
+            );
+
+            if (!matched) {
+                errEl.textContent = 'Invalid username/email or password.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            localStorage.setItem(STORAGE_KEYS.SESSION, matched.id);
+            bootAppForUser(matched);
+            showToast(`Logged in as @${matched.username}`);
+        }
+
+        function handleSignup(e) {
+            e.preventDefault();
+            const name = document.getElementById('signup-name').value.trim();
+            const rawUsername = document.getElementById('signup-username').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+            const email = document.getElementById('signup-email').value.trim().toLowerCase();
+            const password = document.getElementById('signup-password').value;
+            const bio = document.getElementById('signup-bio').value.trim() || 'Hey there! I am using Nexus Social ✨';
+            const errEl = document.getElementById('signup-error');
+
+            if (!rawUsername) {
+                errEl.textContent = 'Please enter a valid username (letters, numbers, underscores).';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const users = getUsers();
+            if (users.some(u => u.username.toLowerCase() === rawUsername)) {
+                errEl.textContent = 'That username is already taken.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+            if (users.some(u => u.email.toLowerCase() === email)) {
+                errEl.textContent = 'An account with this email already exists.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const newUser = {
+                id: 'u_' + Date.now(),
+                username: rawUsername,
+                name,
+                email,
+                password,
+                avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=6366f1&color=fff&size=256&bold=true`,
+                bio,
+                followers: [],
+                following: ['u_alex'] // Auto-follow creator for instant feed content
+            };
+
+            // Add follower reference on u_alex
+            const alex = users.find(u => u.id === 'u_alex');
+            if (alex && !alex.followers.includes(newUser.id)) {
+                alex.followers.push(newUser.id);
+            }
+
+            users.push(newUser);
+            saveUsers(users);
+            localStorage.setItem(STORAGE_KEYS.SESSION, newUser.id);
+
+            errEl.classList.add('hidden');
+            bootAppForUser(newUser);
+            showToast('Account created! Visible to all users on Nexus.');
+        }
+
+        function logout() {
+            localStorage.removeItem(STORAGE_KEYS.SESSION);
+            currentUser = null;
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            renderDemoAccountsList();
+        }
+
+        function bootAppForUser(user) {
+            currentUser = user;
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+            syncCurrentUserUI();
+            navigateTo('feed');
+        }
+
+        function syncCurrentUserUI() {
+            if (!currentUser) return;
+            currentUser = getUserById(currentUser.id);
+            document.getElementById('sidebar-user-avatar').src = currentUser.avatar;
+            document.getElementById('mobile-nav-avatar').src = currentUser.avatar;
+            document.getElementById('composer-avatar').src = currentUser.avatar;
+            document.getElementById('right-card-avatar').src = currentUser.avatar;
+            document.getElementById('right-card-username').textContent = '@' + currentUser.username;
+            document.getElementById('right-card-name').textContent = currentUser.name;
+            updateBadges();
+        }
+
+        function updateBadges() {
+            if (!currentUser) return;
+            const unreadMsgs = getMessages().filter(m => m.receiverId === currentUser.id && !m.read).length;
+            const sideMsgBadge = document.getElementById('sidebar-unread-badge');
+            const mobMsgDot = document.getElementById('mobile-msg-dot');
+            if (unreadMsgs > 0) {
+                sideMsgBadge.textContent = unreadMsgs;
+                sideMsgBadge.classList.remove('hidden');
+                mobMsgDot.classList.remove('hidden');
+            } else {
+                sideMsgBadge.classList.add('hidden');
+                mobMsgDot.classList.add('hidden');
+            }
+
+            const unreadNotifs = getNotifications().filter(n => n.targetUserId === currentUser.id && !n.read).length;
+            const sideNotifDot = document.getElementById('sidebar-notif-badge');
+            const mobNotifDot = document.getElementById('mobile-notif-dot');
+            if (unreadNotifs > 0) {
+                sideNotifDot.classList.remove('hidden');
+                mobNotifDot.classList.remove('hidden');
+            } else {
+                sideNotifDot.classList.add('hidden');
+                mobNotifDot.classList.add('hidden');
+            }
+        }
+
+        // ==================== 4. NAVIGATION ROUTER ====================
+        function navigateTo(viewName) {
+            currentView = viewName;
+            document.querySelectorAll('.app-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+            // Update active nav styling
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isMatch = btn.dataset.nav === viewName;
+                btn.classList.toggle('bg-indigo-50', isMatch);
+                btn.classList.toggle('dark:bg-indigo-950/50', isMatch);
+                btn.classList.toggle('text-indigo-600', isMatch);
+                btn.classList.toggle('dark:text-indigo-400', isMatch);
+            });
+
+            if (viewName === 'feed') {
+                renderStoriesBar();
+                renderFeed();
+                renderSuggestedUsers();
+            } else if (viewName === 'explore') {
+                renderExplore();
+            } else if (viewName === 'messages') {
+                renderChatContacts();
+                if (activeChatPartnerId) renderActiveChat();
+            } else if (viewName === 'notifications') {
+                renderNotifications();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==================== 5. STORIES BAR & VIEWER ====================
+        function renderStoriesBar() {
+            const container = document.getElementById('stories-container');
+            const stories = getStories();
+            const users = getUsers();
+
+            // Group stories by userId
+            const userStoryMap = new Map();
+            stories.forEach(s => {
+                if (!userStoryMap.has(s.userId)) userStoryMap.set(s.userId, []);
+                userStoryMap.get(s.userId).push(s);
+            });
+
+            let html = `
+                <!-- Add Your Story Button -->
+                <div onclick="openAddStoryModal()" class="flex flex-col items-center gap-1.5 cursor-pointer shrink-0 group">
+                    <div class="relative w-16 h-16 rounded-full p-0.5 border-2 border-dashed border-indigo-400 dark:border-indigo-500 group-hover:scale-105 transition-transform">
+                        <img src="${currentUser.avatar}" alt="Your Story" class="w-full h-full rounded-full object-cover">
+                        <span class="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs border-2 border-white dark:border-zinc-900">
+                            <i class="fa-solid fa-plus"></i>
+                        </span>
+                    </div>
+                    <span class="text-[11px] font-semibold text-gray-600 dark:text-zinc-300 w-16 truncate text-center">Your Story</span>
+                </div>
+            `;
+
+            // Render active story rings
+            userStoryMap.forEach((userStories, userId) => {
+                const author = users.find(u => u.id === userId);
+                if (!author) return;
+                const allViewed = userStories.every(s => s.viewedBy.includes(currentUser.id));
+                const ringClass = allViewed ? 'story-ring-viewed' : 'story-ring';
+
+                html += `
+                    <div onclick="openStoryViewer('${userId}')" class="flex flex-col items-center gap-1.5 cursor-pointer shrink-0 group">
+                        <div class="w-16 h-16 rounded-full ${ringClass} group-hover:scale-105 transition-transform">
+                            <img src="${author.avatar}" alt="${escapeHTML(author.username)}" class="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900">
+                        </div>
+                        <span class="text-[11px] font-semibold text-gray-700 dark:text-zinc-200 w-16 truncate text-center">${escapeHTML(author.username)}</span>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function openAddStoryModal() {
+            draftStoryImage = '';
+            draftStoryGradientIdx = 0;
+            document.getElementById('story-text-input').value = '';
+            document.getElementById('story-file-input').value = '';
+            updateStoryPreview();
+            document.getElementById('add-story-modal').classList.remove('hidden');
+        }
+
+        function cycleStoryGradient() {
+            draftStoryGradientIdx = (draftStoryGradientIdx + 1) % STORY_GRADIENTS.length;
+            updateStoryPreview();
+        }
+
+        async function handleStoryImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                draftStoryImage = await compressImageFile(file, 720, 0.72);
+                updateStoryPreview();
+            } catch (err) {
+                showToast('Could not process image file.', 'error');
+            }
+        }
+
+        function updateStoryPreview() {
+            const box = document.getElementById('story-preview-box');
+            const imgEl = document.getElementById('story-preview-img');
+            const overlayEl = document.getElementById('story-preview-overlay');
+            const textEl = document.getElementById('story-preview-text');
+            const inputVal = document.getElementById('story-text-input').value.trim();
+
+            box.className = `h-64 rounded-2xl bg-gradient-to-br ${STORY_GRADIENTS[draftStoryGradientIdx]} flex items-center justify-center p-6 text-center text-white relative overflow-hidden shadow-inner`;
+
+            if (draftStoryImage) {
+                imgEl.src = draftStoryImage;
+                imgEl.classList.remove('hidden');
+                overlayEl.classList.remove('hidden');
+            } else {
+                imgEl.classList.add('hidden');
+                overlayEl.classList.add('hidden');
+            }
+
+            textEl.textContent = inputVal || (draftStoryImage ? '' : 'Your story text...');
+        }
+
+        function handleCreateStory(e) {
+            e.preventDefault();
+            const text = document.getElementById('story-text-input').value.trim();
+            if (!text && !draftStoryImage) {
+                showToast('Add some text or a photo to your story!', 'error');
+                return;
+            }
+
+            const stories = getStories();
+            stories.push({
+                id: 's_' + Date.now(),
+                userId: currentUser.id,
+                text,
+                image: draftStoryImage,
+                gradient: STORY_GRADIENTS[draftStoryGradientIdx],
+                viewedBy: [currentUser.id],
+                timestamp: Date.now()
+            });
+
+            try {
+                saveStories(stories);
+                closeModal('add-story-modal');
+                renderStoriesBar();
+                showToast('Story published for 24 hours!');
+            } catch (err) {
+                showToast('Storage full! Try using a smaller photo.', 'error');
+            }
+        }
+
+        function openStoryViewer(userId) {
+            const stories = getStories().filter(s => s.userId === userId);
+            if (!stories.length) return;
+
+            activeStoryUserGroup = stories;
+            activeStoryIndex = 0;
+            document.getElementById('story-viewer-modal').classList.remove('hidden');
+            renderCurrentStorySlide();
+        }
+
+        function renderCurrentStorySlide() {
+            clearInterval(storyTimerInterval);
+            const story = activeStoryUserGroup[activeStoryIndex];
+            if (!story) {
+                closeStoryViewer();
+                return;
+            }
+
+            // Mark story viewed
+            const allStories = getStories();
+            const target = allStories.find(s => s.id === story.id);
+            if (target && !target.viewedBy.includes(currentUser.id)) {
+                target.viewedBy.push(currentUser.id);
+                saveStories(allStories);
+            }
+
+            const author = getUserById(story.userId);
+            document.getElementById('viewer-story-avatar').src = author.avatar;
+            document.getElementById('viewer-story-username').textContent = author.username;
+            document.getElementById('viewer-story-time').textContent = timeAgo(story.timestamp);
+
+            const canvas = document.getElementById('viewer-story-canvas');
+            const imgEl = document.getElementById('viewer-story-img');
+            const shadeEl = document.getElementById('viewer-story-shade');
+            const capEl = document.getElementById('viewer-story-caption');
+
+            canvas.className = `absolute inset-0 flex items-center justify-center p-6 text-center bg-gradient-to-br ${story.gradient || STORY_GRADIENTS[0]}`;
+            if (story.image) {
+                imgEl.src = story.image;
+                imgEl.classList.remove('hidden');
+                shadeEl.classList.remove('hidden');
+            } else {
+                imgEl.classList.add('hidden');
+                shadeEl.classList.add('hidden');
+            }
+            capEl.textContent = story.text || '';
+
+            // Progress bars
+            const barsContainer = document.getElementById('story-progress-bars');
+            barsContainer.innerHTML = activeStoryUserGroup.map((_, idx) => `
+                <div class="flex-1 h-1 bg-white/30 rounded-full overflow-hidden">
+                    <div id="story-prog-${idx}" class="h-full bg-white transition-all duration-100" style="width: ${idx < activeStoryIndex ? '100%' : '0%'}"></div>
+                </div>
+            `).join('');
+
+            let progress = 0;
+            storyTimerInterval = setInterval(() => {
+                progress += 2;
+                const activeBar = document.getElementById(`story-prog-${activeStoryIndex}`);
+                if (activeBar) activeBar.style.width = `${progress}%`;
+                if (progress >= 100) {
+                    nextStory();
+                }
+            }, 90);
+        }
+
+        function nextStory() {
+            if (activeStoryIndex < activeStoryUserGroup.length - 1) {
+                activeStoryIndex++;
+                renderCurrentStorySlide();
+            } else {
+                closeStoryViewer();
+            }
+        }
+
+        function prevStory() {
+            if (activeStoryIndex > 0) {
+                activeStoryIndex--;
+                renderCurrentStorySlide();
+            } else {
+                renderCurrentStorySlide();
+            }
+        }
+
+        function closeStoryViewer() {
+            clearInterval(storyTimerInterval);
+            document.getElementById('story-viewer-modal').classList.add('hidden');
+            renderStoriesBar();
+        }
+
+        function replyToStory(e) {
+            e.preventDefault();
+            const input = document.getElementById('story-reply-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const story = activeStoryUserGroup[activeStoryIndex];
+            if (story.userId === currentUser.id) {
+                showToast("You can't reply to your own story.", 'error');
+                return;
+            }
+
+            const messages = getMessages();
+            messages.push({
+                id: 'm_' + Date.now(),
+                senderId: currentUser.id,
+                receiverId: story.userId,
+                text: `Replied to your story: "${text}"`,
+                read: false,
+                timestamp: Date.now()
+            });
+            saveMessages(messages);
+            input.value = '';
+            showToast('Reply sent to Direct Messages!');
+        }
+
+        // ==================== 6. POSTS FEED, LIKES, COMMENTS & COMPOSER ====================
+        function setFeedFilter(mode) {
+            feedFilter = mode;
+            const btnForYou = document.getElementById('filter-foryou');
+            const btnFollowing = document.getElementById('filter-following');
+
+            if (mode === 'foryou') {
+                btnForYou.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition-all';
+                btnFollowing.className = 'flex-1 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-all';
+            } else {
+                btnFollowing.className = 'flex-1 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-sm transition-all';
+                btnForYou.className = 'flex-1 py-2 rounded-xl text-xs font-bold text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-all';
+            }
+            renderFeed();
+        }
+
+        function renderFeed() {
+            const container = document.getElementById('feed-posts-container');
+            let posts = getPosts().sort((a, b) => b.timestamp - a.timestamp);
+
+            if (feedFilter === 'following') {
+                posts = posts.filter(p => p.userId === currentUser.id || currentUser.following.includes(p.userId));
+            }
+
+            if (posts.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white dark:bg-zinc-900 rounded-3xl p-10 text-center border border-gray-200 dark:border-zinc-800">
+                        <div class="w-14 h-14 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 mx-auto flex items-center justify-center text-2xl mb-3">
+                            <i class="fa-solid fa-user-group"></i>
+                        </div>
+                        <h3 class="text-base font-bold mb-1">No posts in this feed yet</h3>
+                        <p class="text-xs text-gray-500 dark:text-zinc-400 mb-4">Follow more people in Explore or switch to "For You" to see everyone's posts.</p>
+                        <button onclick="navigateTo('explore')" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Discover People</button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = posts.map(post => buildPostCardHTML(post)).join('');
+        }
+
+        function buildPostCardHTML(post) {
+            const author = getUserById(post.userId);
+            if (!author) return '';
+
+            const isLiked = post.likes.includes(currentUser.id);
+            const isSaved = (post.savedBy || []).includes(currentUser.id);
+            const isOwnPost = post.userId === currentUser.id;
+            const isFollowing = currentUser.following.includes(post.userId);
+
+            return `
+                <article id="post-card-${post.id}" class="bg-white dark:bg-zinc-900 rounded-3xl border border-gray-200/80 dark:border-zinc-800 shadow-sm overflow-hidden transition-all">
+                    <!-- Post Header -->
+                    <div class="p-4 flex items-center justify-between">
+                        <div onclick="openProfile('${author.id}')" class="flex items-center gap-3 cursor-pointer">
+                            <img src="${author.avatar}" alt="${escapeHTML(author.name)}" class="w-10 h-10 rounded-full object-cover ring-2 ring-gray-100 dark:ring-zinc-800">
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <h4 class="text-sm font-bold hover:underline">${escapeHTML(author.name)}</h4>
+                                    <span class="text-xs text-gray-400">• ${timeAgo(post.timestamp)}</span>
+                                </div>
+                                <p class="text-xs text-gray-500 dark:text-zinc-400">@${escapeHTML(author.username)}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            ${!isOwnPost ? `
+                                <button onclick="toggleFollow('${author.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors ${isFollowing ? 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300' : 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100'}">
+                                    ${isFollowing ? 'Following' : 'Follow'}
+                                </button>
+                            ` : `
+                                <button onclick="deletePost('${post.id}')" title="Delete Post" class="w-8 h-8 rounded-full text-gray-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center justify-center transition-colors">
+                                    <i class="fa-regular fa-trash-can text-xs"></i>
+                                </button>
+                            `}
+                        </div>
+                    </div>
+
+                    <!-- Post Caption -->
+                    ${post.caption ? `
+                        <div class="px-4 pb-3">
+                            <p class="text-sm leading-relaxed whitespace-pre-line">${escapeHTML(post.caption)}</p>
+                        </div>
+                    ` : ''}
+
+                    <!-- Post Image with Double-Tap Heart Animation -->
+                    ${post.image ? `
+                        <div ondblclick="doubleTapLike('${post.id}')" class="relative bg-gray-100 dark:bg-zinc-950 cursor-pointer select-none overflow-hidden max-h-[520px] flex items-center justify-center">
+                            <img src="${post.image}" alt="Post content" onerror="this.src='https://placehold.co/800x500/1e1b4b/e0e7ff?text=Image+Unavailable'" class="w-full h-auto object-cover">
+                            <div id="heart-burst-${post.id}" class="hidden absolute inset-0 flex items-center justify-center pointer-events-none">
+                                <i class="fa-solid fa-heart text-white text-7xl drop-shadow-2xl animate-heart-burst"></i>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <!-- Engagement Stats & Action Bar -->
+                    <div class="p-4 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-4">
+                                <button onclick="toggleLikePost('${post.id}')" class="flex items-center gap-1.5 text-sm font-bold transition-transform active:scale-125 ${isLiked ? 'text-rose-500' : 'text-gray-700 dark:text-zinc-300 hover:text-rose-500'}">
+                                    <i class="${isLiked ? 'fa-solid' : 'fa-regular'} fa-heart text-xl"></i>
+                                    <span id="like-count-${post.id}">${post.likes.length}</span>
+                                </button>
+                                <button onclick="document.getElementById('comment-input-${post.id}').focus()" class="flex items-center gap-1.5 text-sm font-bold text-gray-700 dark:text-zinc-300 hover:text-indigo-500 transition-colors">
+                                    <i class="fa-regular fa-comment text-xl"></i>
+                                    <span>${post.comments.length}</span>
+                                </button>
+                                <button onclick="sharePost('${post.id}')" class="text-gray-700 dark:text-zinc-300 hover:text-indigo-500 transition-colors">
+                                    <i class="fa-regular fa-paper-plane text-xl"></i>
+                                </button>
+                            </div>
+                            <button onclick="toggleSavePost('${post.id}')" class="text-xl transition-transform active:scale-110 ${isSaved ? 'text-indigo-600 dark:text-indigo-400' : 'text-gray-700 dark:text-zinc-300 hover:text-indigo-500'}">
+                                <i class="${isSaved ? 'fa-solid' : 'fa-regular'} fa-bookmark"></i>
+                            </button>
+                        </div>
+
+                        <!-- Comments List -->
+                        <div id="comments-list-${post.id}" class="space-y-1.5 max-h-40 overflow-y-auto">
+                            ${post.comments.map(c => {
+                                const cUser = getUserById(c.userId);
+                                if (!cUser) return '';
+                                return `
+                                    <div class="text-xs flex items-start gap-2 bg-gray-50 dark:bg-zinc-800/60 px-3 py-2 rounded-xl">
+                                        <span onclick="openProfile('${cUser.id}')" class="font-bold cursor-pointer hover:underline shrink-0">${escapeHTML(cUser.username)}</span>
+                                        <span class="text-gray-700 dark:text-zinc-300 break-words flex-1">${escapeHTML(c.text)}</span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+
+                        <!-- Add Comment Form -->
+                        <form onsubmit="addComment(event, '${post.id}')" class="flex items-center gap-2 pt-1">
+                            <img src="${currentUser.avatar}" alt="Me" class="w-7 h-7 rounded-full object-cover">
+                            <input type="text" id="comment-input-${post.id}" placeholder="Add a comment..." class="flex-1 px-3.5 py-2 rounded-full bg-gray-100 dark:bg-zinc-800 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button type="submit" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 px-2">Post</button>
+                        </form>
+                    </div>
+                </article>
+            `;
+        }
+
+        function openCreatePostModal(focusMode) {
+            draftPostImage = '';
+            document.getElementById('post-caption-input').value = '';
+            document.getElementById('post-url-input').value = '';
+            document.getElementById('post-file-input').value = '';
+            clearPostImagePreview();
+            document.getElementById('post-modal-avatar').src = currentUser.avatar;
+            document.getElementById('post-modal-name').textContent = currentUser.name;
+            document.getElementById('create-post-modal').classList.remove('hidden');
+            if (focusMode !== 'photo') {
+                setTimeout(() => document.getElementById('post-caption-input').focus(), 100);
+            }
+        }
+
+        async function handlePostImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                draftPostImage = await compressImageFile(file, 850, 0.75);
+                showPostImagePreview(draftPostImage);
+            } catch (err) {
+                showToast('Error loading image.', 'error');
+            }
+        }
+
+        function handlePostUrlPreview(url) {
+            const clean = url.trim();
+            if (clean) {
+                draftPostImage = clean;
+                showPostImagePreview(clean);
+            } else {
+                clearPostImagePreview();
+            }
+        }
+
+        function showPostImagePreview(src) {
+            const wrap = document.getElementById('post-image-preview-wrap');
+            const img = document.getElementById('post-image-preview');
+            img.src = src;
+            wrap.classList.remove('hidden');
+        }
+
+        function clearPostImagePreview() {
+            draftPostImage = '';
+            document.getElementById('post-image-preview-wrap').classList.add('hidden');
+            document.getElementById('post-image-preview').src = '';
+        }
+
+        function handleCreatePost(e) {
+            e.preventDefault();
+            const caption = document.getElementById('post-caption-input').value.trim();
+            if (!caption && !draftPostImage) {
+                showToast('Please write a caption or attach an image.', 'error');
+                return;
+            }
+
+            const posts = getPosts();
+            posts.unshift({
+                id: 'p_' + Date.now(),
+                userId: currentUser.id,
+                caption,
+                image: draftPostImage,
+                likes: [],
+                savedBy: [],
+                comments: [],
+                timestamp: Date.now()
+            });
+
+            try {
+                savePosts(posts);
+                closeModal('create-post-modal');
+                if (currentView === 'feed') renderFeed();
+                if (currentView === 'profile' && viewedProfileId === currentUser.id) openProfile(currentUser.id);
+                showToast('Post shared with everyone!');
+            } catch (err) {
+                showToast('Browser storage quota exceeded! Try a smaller image.', 'error');
+            }
+        }
+
+        function deletePost(postId) {
+            const posts = getPosts().filter(p => p.id !== postId);
+            savePosts(posts);
+            if (currentView === 'feed') renderFeed();
+            if (currentView === 'profile') openProfile(viewedProfileId);
+            showToast('Post deleted.');
+        }
+
+        function toggleLikePost(postId) {
+            const posts = getPosts();
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+
+            const idx = post.likes.indexOf(currentUser.id);
+            if (idx === -1) {
+                post.likes.push(currentUser.id);
+                pushNotification(post.userId, 'like', 'liked your post.', post.id);
+            } else {
+                post.likes.splice(idx, 1);
+            }
+            savePosts(posts);
+
+            if (currentView === 'feed') renderFeed();
+            if (currentView === 'profile') openProfile(viewedProfileId);
+        }
+
+        function doubleTapLike(postId) {
+            const posts = getPosts();
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+
+            if (!post.likes.includes(currentUser.id)) {
+                post.likes.push(currentUser.id);
+                pushNotification(post.userId, 'like', 'liked your post.', post.id);
+                savePosts(posts);
+                if (currentView === 'feed') renderFeed();
+            }
+
+            const burst = document.getElementById(`heart-burst-${postId}`);
+            if (burst) {
+                burst.classList.remove('hidden');
+                setTimeout(() => burst.classList.add('hidden'), 850);
+            }
+        }
+
+        function toggleSavePost(postId) {
+            const posts = getPosts();
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+            if (!post.savedBy) post.savedBy = [];
+
+            const idx = post.savedBy.indexOf(currentUser.id);
+            if (idx === -1) {
+                post.savedBy.push(currentUser.id);
+                showToast('Saved to your collection');
+            } else {
+                post.savedBy.splice(idx, 1);
+                showToast('Removed from saved');
+            }
+            savePosts(posts);
+            if (currentView === 'feed') renderFeed();
+            if (currentView === 'profile') openProfile(viewedProfileId);
+        }
+
+        function addComment(e, postId) {
+            e.preventDefault();
+            const input = document.getElementById(`comment-input-${postId}`);
+            const text = input.value.trim();
+            if (!text) return;
+
+            const posts = getPosts();
+            const post = posts.find(p => p.id === postId);
+            if (!post) return;
+
+            post.comments.push({
+                id: 'c_' + Date.now(),
+                userId: currentUser.id,
+                text,
+                timestamp: Date.now()
+            });
+            savePosts(posts);
+            pushNotification(post.userId, 'comment', `commented: "${text}"`, post.id);
+
+            input.value = '';
+            if (currentView === 'feed') renderFeed();
+            if (currentView === 'profile') openProfile(viewedProfileId);
+        }
+
+        function sharePost(postId) {
+            const post = getPosts().find(p => p.id === postId);
+            if (!post) return;
+            const author = getUserById(post.userId);
+            const dummyInput = document.createElement('input');
+            dummyInput.value = `Check out @${author.username}'s post on Nexus Social: "${post.caption.slice(0, 60)}..."`;
+            document.body.appendChild(dummyInput);
+            dummyInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(dummyInput);
+            showToast('Post link copied to clipboard!');
+        }
+
+        // ==================== 7. PROFILES & FOLLOW SYSTEM ====================
+        function toggleFollow(targetUserId) {
+            if (targetUserId === currentUser.id) return;
+            const users = getUsers();
+            const me = users.find(u => u.id === currentUser.id);
+            const target = users.find(u => u.id === targetUserId);
+            if (!me || !target) return;
+
+            const isFollowing = me.following.includes(targetUserId);
+            if (isFollowing) {
+                me.following = me.following.filter(id => id !== targetUserId);
+                target.followers = target.followers.filter(id => id !== currentUser.id);
+                showToast(`Unfollowed @${target.username}`);
+            } else {
+                me.following.push(targetUserId);
+                target.followers.push(currentUser.id);
+                pushNotification(targetUserId, 'follow', 'started following you.');
+                showToast(`Following @${target.username}`);
+            }
+
+            saveUsers(users);
+            currentUser = me;
+
+            if (currentView === 'feed') {
+                renderFeed();
+                renderSuggestedUsers();
+            } else if (currentView === 'explore') {
+                renderExplore();
+            } else if (currentView === 'profile') {
+                openProfile(viewedProfileId);
+            }
+        }
+
+        function renderSuggestedUsers() {
+            const container = document.getElementById('suggested-users-list');
+            const others = getUsers().filter(u => u.id !== currentUser.id).slice(0, 5);
+
+            container.innerHTML = others.map(u => {
+                const isFollowing = currentUser.following.includes(u.id);
+                return `
+                    <div class="flex items-center justify-between gap-2">
+                        <div onclick="openProfile('${u.id}')" class="flex items-center gap-2.5 cursor-pointer min-w-0">
+                            <img src="${u.avatar}" alt="${escapeHTML(u.name)}" class="w-9 h-9 rounded-full object-cover shrink-0">
+                            <div class="truncate">
+                                <p class="text-xs font-bold truncate hover:underline">${escapeHTML(u.name)}</p>
+                                <p class="text-[11px] text-gray-500 dark:text-zinc-400 truncate">@${escapeHTML(u.username)}</p>
+                            </div>
+                        </div>
+                        <button onclick="toggleFollow('${u.id}')" class="text-xs font-bold px-3 py-1.5 rounded-xl shrink-0 transition-colors ${isFollowing ? 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-zinc-300' : 'bg-indigo-600 text-white hover:bg-indigo-700'}">
+                            ${isFollowing ? 'Following' : 'Follow'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openProfile(userId) {
+            viewedProfileId = userId;
+            profileTab = 'posts';
+            currentView = 'profile';
+
+            document.querySelectorAll('.app-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById('view-profile').classList.remove('hidden');
+
+            const user = getUserById(userId);
+            if (!user) return;
+
+            const userPosts = getPosts().filter(p => p.userId === userId).sort((a, b) => b.timestamp - a.timestamp);
+            const isSelf = user.id === currentUser.id;
+            const isFollowing = currentUser.following.includes(user.id);
+
+            document.getElementById('profile-header-container').innerHTML = `
+                <!-- Cover Banner -->
+                <div class="h-36 sm:h-48 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 relative"></div>
+                <div class="px-5 sm:px-8 pb-6">
+                    <div class="flex flex-col sm:flex-row sm:items-end justify-between -mt-12 sm:-mt-16 mb-4 gap-4">
+                        <img src="${user.avatar}" alt="${escapeHTML(user.name)}" class="w-24 h-24 sm:w-32 sm:h-32 rounded-full object-cover border-4 border-white dark:border-zinc-900 shadow-lg bg-white">
+                        
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            ${isSelf ? `
+                                <button onclick="openEditProfileModal()" class="px-4 py-2 rounded-xl bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs font-bold transition-colors">
+                                    <i class="fa-solid fa-pen mr-1.5"></i> Edit Profile
+                                </button>
+                            ` : `
+                                <button onclick="toggleFollow('${user.id}')" class="px-5 py-2 rounded-xl text-xs font-bold shadow-sm transition-colors ${isFollowing ? 'bg-gray-100 dark:bg-zinc-800 text-gray-800 dark:text-zinc-200' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}">
+                                    ${isFollowing ? 'Following' : 'Follow'}
+                                </button>
+                                <button onclick="openDirectChatWith('${user.id}')" class="px-4 py-2 rounded-xl bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs font-bold transition-colors">
+                                    <i class="fa-regular fa-paper-plane mr-1"></i> Message
+                                </button>
+                                <button onclick="openDirectChatWith('${user.id}'); startCall('video');" class="w-9 h-9 rounded-xl bg-pink-50 dark:bg-pink-950/50 text-pink-600 dark:text-pink-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-video text-xs"></i>
+                                </button>
+                            `}
+                        </div>
+                    </div>
+
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold">${escapeHTML(user.name)}</h1>
+                        <p class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-2">@${escapeHTML(user.username)}</p>
+                        <p class="text-sm text-gray-600 dark:text-zinc-300 max-w-xl mb-4">${escapeHTML(user.bio || '')}</p>
+
+                        <!-- Stats Row -->
+                        <div class="flex items-center gap-6 pt-3 border-t border-gray-100 dark:border-zinc-800">
+                            <div>
+                                <span class="text-base font-extrabold">${userPosts.length}</span>
+                                <span class="text-xs text-gray-500 dark:text-zinc-400 ml-1">Posts</span>
+                            </div>
+                            <div>
+                                <span class="text-base font-extrabold">${user.followers.length}</span>
+                                <span class="text-xs text-gray-500 dark:text-zinc-400 ml-1">Followers</span>
+                            </div>
+                            <div>
+                                <span class="text-base font-extrabold">${user.following.length}</span>
+                                <span class="text-xs text-gray-500 dark:text-zinc-400 ml-1">Following</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            switchProfileTab('posts');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchProfileTab(tab) {
+            profileTab = tab;
+            const btnPosts = document.getElementById('prof-tab-posts');
+            const btnSaved = document.getElementById('prof-tab-saved');
+
+            if (tab === 'posts') {
+                btnPosts.className = 'py-3 px-4 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 flex items-center gap-2';
+                btnSaved.className = 'py-3 px-4 text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-zinc-200 flex items-center gap-2';
+            } else {
+                btnSaved.className = 'py-3 px-4 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 flex items-center gap-2';
+                btnPosts.className = 'py-3 px-4 text-sm font-bold border-b-2 border-transparent text-gray-500 hover:text-gray-800 dark:hover:text-zinc-200 flex items-center gap-2';
+            }
+
+            const grid = document.getElementById('profile-posts-grid');
+            let posts = getPosts().sort((a, b) => b.timestamp - a.timestamp);
+
+            if (tab === 'posts') {
+                posts = posts.filter(p => p.userId === viewedProfileId);
+            } else {
+                posts = posts.filter(p => (p.savedBy || []).includes(viewedProfileId));
+            }
+
+            if (posts.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-gray-400">No posts to display here yet.</div>`;
+                return;
+            }
+
+            grid.innerHTML = posts.map(p => `
+                <div class="bg-white dark:bg-zinc-900 rounded-2xl border border-gray-200 dark:border-zinc-800 overflow-hidden flex flex-col justify-between shadow-sm">
+                    ${p.image ? `<img src="${p.image}" alt="Post" class="w-full h-52 object-cover">` : `<div class="h-52 p-5 bg-gradient-to-br from-indigo-50 to-pink-50 dark:from-zinc-800 dark:to-zinc-800/50 flex items-center justify-center text-center text-sm font-medium">${escapeHTML(p.caption)}</div>`}
+                    <div class="p-3.5">
+                        ${p.image && p.caption ? `<p class="text-xs text-gray-700 dark:text-zinc-300 line-clamp-2 mb-2">${escapeHTML(p.caption)}</p>` : ''}
+                        <div class="flex items-center justify-between text-xs text-gray-500">
+                            <span class="flex items-center gap-3">
+                                <span><i class="fa-solid fa-heart text-rose-500 mr-1"></i>${p.likes.length}</span>
+                                <span><i class="fa-solid fa-comment text-indigo-500 mr-1"></i>${p.comments.length}</span>
+                            </span>
+                            <span>${timeAgo(p.timestamp)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openEditProfileModal() {
+            draftEditAvatar = currentUser.avatar;
+            document.getElementById('edit-avatar-preview').src = currentUser.avatar;
+            document.getElementById('edit-name-input').value = currentUser.name;
+            document.getElementById('edit-bio-input').value = currentUser.bio || '';
+            document.getElementById('edit-avatar-url').value = '';
+            document.getElementById('edit-profile-modal').classList.remove('hidden');
+        }
+
+        async function handleAvatarFileChange(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            draftEditAvatar = await compressImageFile(file, 300, 0.8);
+            document.getElementById('edit-avatar-preview').src = draftEditAvatar;
+        }
+
+        function handleUpdateProfile(e) {
+            e.preventDefault();
+            const name = document.getElementById('edit-name-input').value.trim();
+            const bio = document.getElementById('edit-bio-input').value.trim();
+            const urlOverride = document.getElementById('edit-avatar-url').value.trim();
+
+            const users = getUsers();
+            const me = users.find(u => u.id === currentUser.id);
+            if (!me) return;
+
+            me.name = name || me.name;
+            me.bio = bio;
+            me.avatar = urlOverride || draftEditAvatar || me.avatar;
+
+            saveUsers(users);
+            currentUser = me;
+            syncCurrentUserUI();
+            closeModal('edit-profile-modal');
+            openProfile(currentUser.id);
+            showToast('Profile updated!');
+        }
+
+        // ==================== 8. EXPLORE & SEARCH ====================
+        function renderExplore() {
+            const query = (document.getElementById('explore-search-input')?.value || '').trim().toLowerCase();
+            const users = getUsers().filter(u =>
+                u.name.toLowerCase().includes(query) ||
+                u.username.toLowerCase().includes(query) ||
+                (u.bio || '').toLowerCase().includes(query)
+            );
+
+            const usersGrid = document.getElementById('explore-users-grid');
+            usersGrid.innerHTML = users.map(u => {
+                const isSelf = u.id === currentUser.id;
+                const isFollowing = currentUser.following.includes(u.id);
+                return `
+                    <div class="bg-white dark:bg-zinc-900 rounded-2xl p-4 border border-gray-200 dark:border-zinc-800 shadow-sm flex flex-col justify-between gap-3">
+                        <div onclick="openProfile('${u.id}')" class="flex items-center gap-3 cursor-pointer">
+                            <img src="${u.avatar}" alt="${escapeHTML(u.name)}" class="w-12 h-12 rounded-full object-cover">
+                            <div class="min-w-0">
+                                <h4 class="text-sm font-bold truncate hover:underline">${escapeHTML(u.name)}</h4>
+                                <p class="text-xs text-indigo-600 dark:text-indigo-400 truncate">@${escapeHTML(u.username)}</p>
+                            </div>
+                        </div>
+                        <p class="text-xs text-gray-500 dark:text-zinc-400 line-clamp-2">${escapeHTML(u.bio || 'Nexus community member')}</p>
+                        <div class="flex items-center gap-2 pt-2 border-t border-gray-100 dark:border-zinc-800">
+                            ${isSelf ? `
+                                <button onclick="openProfile('${u.id}')" class="flex-1 py-2 rounded-xl bg-gray-100 dark:bg-zinc-800 text-xs font-bold">View Your Profile</button>
+                            ` : `
+                                <button onclick="toggleFollow('${u.id}')" class="flex-1 py-2 rounded-xl text-xs font-bold transition-colors ${isFollowing ? 'bg-gray-100 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300' : 'bg-indigo-600 text-white hover:bg-indigo-700'}">
+                                    ${isFollowing ? 'Following' : 'Follow'}
+                                </button>
+                                <button onclick="openDirectChatWith('${u.id}')" class="px-3 py-2 rounded-xl bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 text-xs font-bold">
+                                    <i class="fa-regular fa-paper-plane"></i>
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Visual posts grid
+            const visualPosts = getPosts().filter(p => p.image).sort((a, b) => b.timestamp - a.timestamp);
+            document.getElementById('explore-posts-grid').innerHTML = visualPosts.map(p => {
+                const author = getUserById(p.userId);
+                return `
+                    <div onclick="openProfile('${p.userId}')" class="relative group aspect-square rounded-2xl overflow-hidden bg-zinc-900 cursor-pointer">
+                        <img src="${p.image}" alt="Explore" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white p-2 text-center">
+                            <div class="flex items-center gap-4 text-sm font-bold mb-1">
+                                <span><i class="fa-solid fa-heart mr-1"></i>${p.likes.length}</span>
+                                <span><i class="fa-solid fa-comment mr-1"></i>${p.comments.length}</span>
+                            </div>
+                            <span class="text-[11px] text-gray-200">@${author ? escapeHTML(author.username) : ''}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== 9. DIRECT MESSAGING & WEBRTC AUDIO/VIDEO CALLS ====================
+        function openDirectChatWith(partnerId) {
+            activeChatPartnerId = partnerId;
+            navigateTo('messages');
+        }
+
+        function renderChatContacts() {
+            const list = document.getElementById('chat-contacts-list');
+            const query = (document.getElementById('chat-user-search')?.value || '').trim().toLowerCase();
+            const others = getUsers().filter(u => u.id !== currentUser.id && (
+                u.name.toLowerCase().includes(query) || u.username.toLowerCase().includes(query)
+            ));
+            const allMsgs = getMessages();
+
+            list.innerHTML = others.map(u => {
+                const thread = allMsgs.filter(m =>
+                    (m.senderId === currentUser.id && m.receiverId === u.id) ||
+                    (m.senderId === u.id && m.receiverId === currentUser.id)
+                ).sort((a, b) => b.timestamp - a.timestamp);
+
+                const lastMsg = thread[0];
+                const unreadCount = thread.filter(m => m.receiverId === currentUser.id && !m.read).length;
+                const isSelected = activeChatPartnerId === u.id;
+
+                return `
+                    <div onclick="selectChatPartner('${u.id}')" class="p-3.5 flex items-center justify-between gap-3 cursor-pointer transition-colors ${isSelected ? 'bg-indigo-50/80 dark:bg-indigo-950/40' : 'hover:bg-gray-50 dark:hover:bg-zinc-800/50'}">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="relative shrink-0">
+                                <img src="${u.avatar}" alt="${escapeHTML(u.name)}" class="w-11 h-11 rounded-full object-cover">
+                                <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-zinc-900"></span>
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="text-sm font-bold truncate">${escapeHTML(u.name)}</h4>
+                                <p class="text-xs truncate ${unreadCount > 0 ? 'font-bold text-gray-900 dark:text-white' : 'text-gray-500 dark:text-zinc-400'}">
+                                    ${lastMsg ? escapeHTML(lastMsg.text) : `Start chatting with @${escapeHTML(u.username)}`}
+                                </p>
+                            </div>
+                        </div>
+                        ${unreadCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">${unreadCount}</span>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectChatPartner(partnerId) {
+            activeChatPartnerId = partnerId;
+            renderChatContacts();
+            renderActiveChat();
+        }
+
+        function closeMobileChat() {
+            document.getElementById('chat-contacts-pane').classList.remove('hidden');
+            document.getElementById('chat-thread-pane').classList.add('hidden');
+        }
+
+        function renderActiveChat() {
+            if (!activeChatPartnerId) return;
+            const partner = getUserById(activeChatPartnerId);
+            if (!partner) return;
+
+            // Responsive mobile toggle
+            if (window.innerWidth < 768) {
+                document.getElementById('chat-contacts-pane').classList.add('hidden');
+                document.getElementById('chat-thread-pane').classList.remove('hidden');
+                document.getElementById('chat-thread-pane').classList.add('flex');
+            }
+
+            document.getElementById('chat-empty-state').classList.add('hidden');
+            document.getElementById('chat-active-container').classList.remove('hidden');
+
+            document.getElementById('chat-partner-avatar').src = partner.avatar;
+            document.getElementById('chat-partner-name').textContent = partner.name;
+
+            // Mark incoming messages as read
+            const allMsgs = getMessages();
+            let changed = false;
+            allMsgs.forEach(m => {
+                if (m.senderId === partner.id && m.receiverId === currentUser.id && !m.read) {
+                    m.read = true;
+                    changed = true;
+                }
+            });
+            if (changed) {
+                saveMessages(allMsgs);
+                updateBadges();
+                renderChatContacts();
+            }
+
+            const thread = allMsgs.filter(m =>
+                (m.senderId === currentUser.id && m.receiverId === partner.id) ||
+                (m.senderId === partner.id && m.receiverId === currentUser.id)
+            ).sort((a, b) => a.timestamp - b.timestamp);
+
+            const stream = document.getElementById('chat-messages-stream');
+            if (thread.length === 0) {
+                stream.innerHTML = `<div class="text-center text-xs text-gray-400 my-8">Say hello to ${escapeHTML(partner.name)}! Switch accounts anytime to reply from their side.</div>`;
+            } else {
+                stream.innerHTML = thread.map(m => {
+                    const isMine = m.senderId === currentUser.id;
+                    return `
+                        <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+                            <div class="max-w-[78%] px-4 py-2.5 rounded-2xl text-sm ${isMine ? 'bg-indigo-600 text-white rounded-br-sm' : 'bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-bl-sm'}">
+                                ${escapeHTML(m.text)}
+                            </div>
+                            <span class="text-[10px] text-gray-400 mt-1 px-1">${timeAgo(m.timestamp)}</span>
+                        </div>
+                    `;
+                }).join('');
+                stream.scrollTop = stream.scrollHeight;
+            }
+        }
+
+        function sendChatMessage(e) {
+            e.preventDefault();
+            if (!activeChatPartnerId) return;
+            const input = document.getElementById('chat-message-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const messages = getMessages();
+            messages.push({
+                id: 'm_' + Date.now(),
+                senderId: currentUser.id,
+                receiverId: activeChatPartnerId,
+                text,
+                read: false,
+                timestamp: Date.now()
+            });
+            saveMessages(messages);
+            input.value = '';
+            renderActiveChat();
+            renderChatContacts();
+        }
+
+        // ==================== WEBRTC AUDIO & VIDEO CALLING ====================
+        async function startCall(type) {
+            if (!activeChatPartnerId) return;
+            const partner = getUserById(activeChatPartnerId);
+            if (!partner) return;
+
+            activeCallType = type;
+            isMicMuted = false;
+            isCamOff = type === 'audio';
+            callSeconds = 0;
+
+            document.getElementById('call-type-badge').textContent = type === 'video' ? 'HD Video Call' : 'Voice Audio Call';
+            document.getElementById('call-partner-title').textContent = partner.name;
+            document.getElementById('call-partner-img').src = partner.avatar;
+            document.getElementById('call-status-text').textContent = 'Ringing...';
+            document.getElementById('call-modal').classList.remove('hidden');
+
+            const pipWrap = document.getElementById('local-video-pip');
+            const videoEl = document.getElementById('local-webrtc-video');
+            const fallbackBadge = document.getElementById('camera-fallback-badge');
+
+            if (type === 'video') {
+                pipWrap.classList.remove('hidden');
+            } else {
+                pipWrap.classList.add('hidden');
+            }
+
+            // Request real browser WebRTC media stream with graceful fallback
+            try {
+                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    localMediaStream = await navigator.mediaDevices.getUserMedia({
+                        audio: true,
+                        video: type === 'video'
+                    });
+                    if (type === 'video') {
+                        videoEl.srcObject = localMediaStream;
+                        fallbackBadge.classList.add('hidden');
+                    }
+                } else {
+                    throw new Error('MediaDevices API unavailable');
+                }
+            } catch (err) {
+                if (type === 'video') {
+                    fallbackBadge.classList.remove('hidden');
+                }
+            }
+
+            // Simulate call pickup & start live timer
+            setTimeout(() => {
+                document.getElementById('call-status-text').textContent = 'Connected • 00:00';
+                callTimerInterval = setInterval(() => {
+                    callSeconds++;
+                    const mins = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+                    const secs = String(callSeconds % 60).padStart(2, '0');
+                    document.getElementById('call-status-text').textContent = `Connected • ${mins}:${secs}`;
+                }, 1000);
+            }, 1400);
+        }
+
+        function toggleCallMic() {
+            isMicMuted = !isMicMuted;
+            if (localMediaStream) {
+                localMediaStream.getAudioTracks().forEach(t => t.enabled = !isMicMuted);
+            }
+            const btn = document.getElementById('btn-toggle-mic');
+            btn.innerHTML = isMicMuted ? '<i class="fa-solid fa-microphone-slash text-rose-400"></i>' : '<i class="fa-solid fa-microphone"></i>';
+            showToast(isMicMuted ? 'Microphone muted' : 'Microphone unmuted');
+        }
+
+        function toggleCallCamera() {
+            if (activeCallType !== 'video') {
+                showToast('Switch to a Video Call to enable camera.');
+                return;
+            }
+            isCamOff = !isCamOff;
+            if (localMediaStream) {
+                localMediaStream.getVideoTracks().forEach(t => t.enabled = !isCamOff);
+            }
+            const btn = document.getElementById('btn-toggle-cam');
+            btn.innerHTML = isCamOff ? '<i class="fa-solid fa-video-slash text-rose-400"></i>' : '<i class="fa-solid fa-video"></i>';
+            document.getElementById('camera-fallback-badge').classList.toggle('hidden', !isCamOff);
+        }
+
+        function endCall() {
+            clearInterval(callTimerInterval);
+            if (localMediaStream) {
+                localMediaStream.getTracks().forEach(track => track.stop());
+                localMediaStream = null;
+            }
+            document.getElementById('call-modal').classList.add('hidden');
+
+            // Log call summary in chat history
+            if (activeChatPartnerId) {
+                const mins = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+                const secs = String(callSeconds % 60).padStart(2, '0');
+                const messages = getMessages();
+                messages.push({
+                    id: 'm_' + Date.now(),
+                    senderId: currentUser.id,
+                    receiverId: activeChatPartnerId,
+                    text: `📞 ${activeCallType === 'video' ? 'Video' : 'Audio'} call ended (${mins}:${secs})`,
+                    read: false,
+                    timestamp: Date.now()
+                });
+                saveMessages(messages);
+                if (currentView === 'messages') renderActiveChat();
+            }
+        }
+
+        // ==================== 10. NOTIFICATIONS VIEW ====================
+        function renderNotifications() {
+            const container = document.getElementById('notifications-list');
+            const myNotifs = getNotifications().filter(n => n.targetUserId === currentUser.id);
+
+            if (myNotifs.length === 0) {
+                container.innerHTML = `<div class="py-12 text-center text-xs text-gray-400">No notifications yet. Interact with posts or follow users!</div>`;
+                return;
+            }
+
+            container.innerHTML = myNotifs.map(n => {
+                const actor = getUserById(n.actorId);
+                if (!actor) return '';
+                const iconMap = {
+                    like: '<i class="fa-solid fa-heart text-rose-500"></i>',
+                    comment: '<i class="fa-solid fa-comment text-indigo-500"></i>',
+                    follow: '<i class="fa-solid fa-user-plus text-emerald-500"></i>'
+                };
+                return `
+                    <div onclick="openProfile('${actor.id}')" class="py-3.5 px-2 flex items-center justify-between gap-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800/50 rounded-xl transition-colors">
+                        <div class="flex items-center gap-3">
+                            <img src="${actor.avatar}" alt="${escapeHTML(actor.name)}" class="w-10 h-10 rounded-full object-cover">
+                            <p class="text-xs sm:text-sm">
+                                <span class="font-bold">${escapeHTML(actor.username)}</span>
+                                <span class="text-gray-600 dark:text-zinc-300"> ${escapeHTML(n.text)}</span>
+                                <span class="text-[11px] text-gray-400 ml-1">${timeAgo(n.timestamp)}</span>
+                            </p>
+                        </div>
+                        <div class="w-8 h-8 rounded-full bg-gray-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
+                            ${iconMap[n.type] || ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function markAllNotificationsRead() {
+            const notifs = getNotifications();
+            notifs.forEach(n => {
+                if (n.targetUserId === currentUser.id) n.read = true;
+            });
+            saveNotifications(notifs);
+            updateBadges();
+            renderNotifications();
+            showToast('All notifications marked as read');
+        }
+
+        // ==================== 11. UTILITIES, THEME & BOOTSTRAP ====================
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+            updateThemeIcons(isDark);
+        }
+
+        function updateThemeIcons(isDark) {
+            const iconClass = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon';
+            const sideIcon = document.getElementById('theme-icon');
+            const mobIcon = document.getElementById('mobile-theme-icon');
+            const label = document.getElementById('theme-label');
+            if (sideIcon) sideIcon.className = iconClass + ' text-sm';
+            if (mobIcon) mobIcon.className = iconClass + ' text-sm';
+            if (label) label.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-600' : 'bg-zinc-900 dark:bg-indigo-600';
+            toast.className = `${bg} text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 transition-all duration-300`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i><span>${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        function timeAgo(timestamp) {
+            const diff = Math.floor((Date.now() - timestamp) / 1000);
+            if (diff < 60) return 'Just now';
+            if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+            if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+            return `${Math.floor(diff / 86400)}d ago`;
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+
+        // Application Entry Point
+        window.addEventListener('DOMContentLoaded', () => {
+            initializeDatabase();
+
+            // Restore Theme
+            const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+                updateThemeIcons(true);
+            }
+
+            // Check Existing Session
+            const savedSessionId = localStorage.getItem(STORAGE_KEYS.SESSION);
+            const activeUser = savedSessionId ? getUserById(savedSessionId) : null;
+
+            if (activeUser) {
+                bootAppForUser(activeUser);
+            } else {
+                renderDemoAccountsList();
+            }
+        });
+    </script>
+</body>
+</html>
